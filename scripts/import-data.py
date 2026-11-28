@@ -148,8 +148,11 @@ for cid,nq in q.items():
     if max(ys)-min(ys)>=2: ratios[zid][1].append((max(wxs)-min(wxs))/(max(ys)-min(ys))*100)
 zone_size={z:[round(median(w)),round(median(h))] for z,(w,h) in ratios.items() if len(w)>=3 and len(h)>=3}
 creatures={}
-for entry,name,lo,hi,rank,loot,gmin,gmax,skin in con.execute(
- 'SELECT entry,name,level_min,level_max,rank,loot_id,gold_min,gold_max,skinning_loot_id FROM creature_template WHERE patch<=10 ORDER BY patch'):
+# Multiplicateur d'XP VMangos (0 = aucune XP) ; stocké seulement s'il diffère de 1.
+xp_mult={}
+for entry,name,lo,hi,rank,loot,gmin,gmax,skin,xm in con.execute(
+ 'SELECT entry,name,level_min,level_max,rank,loot_id,gold_min,gold_max,skinning_loot_id,xp_multiplier FROM creature_template WHERE patch<=10 ORDER BY patch'):
+    xp_mult[entry]=xm
     if entry not in q: continue
     nq=q[entry]
     if not 1<=nq['lo']<=60 or nq['friendly'] or nq['rank']!=0: continue
@@ -162,12 +165,16 @@ for entry,name,lo,hi,rank,loot,gmin,gmax,skin in con.execute(
     if drops or observed.get(entry):
         creatures[entry]={'id':entry,'n':nq['name'],'lo':nq['lo'],'hi':nq['hi'],'z':nq['zone'],'zs':nq['zones'],
           'xy':nq['xy'],'r':nq['rank'],'instance':True if locations.get(entry)=={True} else False if locations.get(entry)=={False} else None,'gold':(gmin+gmax)/2,'d':drops,'o':observed.get(entry,[]),'sp':nq['spawns'],'rs':median(respawns.get(entry,[])),'sk':skins}
+for i,xm in xp_mult.items():
+    if i in creatures and xm is not None and xm!=1: creatures[i]['xm']=int(xm) if float(xm).is_integer() else xm
 for i,obs in observed.items():
     if i in creatures or i not in q: continue
     nq=q[i]
     if 1<=nq['lo']<=60 and not nq['friendly'] and nq['rank']==0:
         creatures[i]={'id':i,'n':nq['name'],'lo':nq['lo'],'hi':nq['hi'],'z':nq['zone'],'zs':nq['zones'],
           'xy':nq['xy'],'r':nq['rank'],'instance':None,'gold':None,'d':[],'o':obs,'sp':nq['spawns'],'rs':median(respawns.get(i,[])),'sk':[]}
+        xm=xp_mult.get(i)
+        if xm is not None and xm!=1: creatures[i]['xm']=int(xm) if float(xm).is_integer() else xm
 
 zones={0:'Zone non renseignée',1:'Dun Morogh',3:'Terres ingrates',4:'Terres foudroyées',8:'Marais des Chagrins',10:'Bois de la Pénombre',11:'Les Paluns',12:'Forêt d’Elwynn',14:'Durotar',15:'Marécage d’Âprefange',16:'Azshara',17:'Les Tarides',28:'Maleterres de l’Ouest',33:'Vallée de Strangleronce',36:'Montagnes d’Alterac',38:'Loch Modan',40:'Marche de l’Ouest',41:'Défilé de Deuillevent',44:'Les Carmines',45:'Hautes-terres Arathies',46:'Steppes ardentes',47:'Les Hinterlands',51:'Gorge des Vents brûlants',65:'Désolation des dragons (Classic)',66:'Zul’Drak (Classic)',85:'Clairières de Tirisfal',130:'Forêt des Pins argentés',139:'Maleterres de l’Est',141:'Teldrassil',148:'Sombrivage',215:'Mulgore',267:'Contreforts de Hautebrande',331:'Orneval',357:'Féralas',361:'Gangrebois',400:'Mille pointes',405:'Désolace',406:'Les Serres-Rocheuses',440:'Tanaris',490:'Cratère d’Un’Goro',493:'Reflet-de-Lune',618:'Berceau-de-l’Hiver',1377:'Silithus'}
 zones.update({1638:'Les Pitons-du-Tonnerre',209:'Donjon d’Ombrecroc',491:'Kraal de Tranchebauge',717:'La Prison',718:'Cavernes des lamentations',719:'Profondeurs de Brassenoire',721:'Gnomeregan',722:'Souilles de Tranchebauge',796:'Monastère écarlate',1176:'Zul’Farrak',1337:'Uldaman',1477:'Temple englouti',1519:'Hurlevent',1581:'Mortemines',1583:'Pic Rochenoire',1585:'Profondeurs de Rochenoire',1977:'Zul’Gurub',2017:'Stratholme',2057:'Scholomance',2100:'Maraudon',2159:'Repaire d’Onyxia',2257:'Tram des profondeurs',2437:'Gouffre de Ragefeu',2557:'Hache-tripes',2597:'Vallée d’Alterac',2677:'Repaire de l’Aile noire',3428:'Ahn’Qiraj',3429:'Ruines d’Ahn’Qiraj',3456:'Naxxramas'})
@@ -276,6 +283,8 @@ out['nodes']=list(gather.values())
 out['gatherFill']=fill
 out['loot']=pool
 out['zoneSize']=zone_size
+# Courbe d'XP 1.12 (VMangos player_xp_for_level) : xpCurve[niveau-1] = XP pour passer au niveau suivant.
+out['xpCurve']=[xp for _,xp in con.execute('SELECT lvl,xp_for_next_level FROM player_xp_for_level WHERE lvl BETWEEN 1 AND 60 ORDER BY lvl')]
 out['meta']['skinnableCount']=sum(bool(m['sk']) for m in creatures.values())
 out['meta']['spawnCount']=sum(len(v)//2 for m in creatures.values() for v in m['sp'].values())
 out['meta']['dropCount']=drop_count
