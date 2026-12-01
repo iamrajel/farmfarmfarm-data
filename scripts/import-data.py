@@ -1,5 +1,5 @@
 """Build the public source catalogue. Never labels Classic rates as Forever."""
-import collections, concurrent.futures, datetime, functools, hashlib, json, pathlib, re, sqlite3, urllib.request
+import collections, concurrent.futures, datetime, functools, hashlib, json, pathlib, re, sqlite3, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT / '.cache'
@@ -106,13 +106,20 @@ def resolve(kind, entry, depth=0):
             for key,(p,e) in group_result.items(): combine(result,key,min(p,1),e)
     return result
 
+# Client items.json gives bonding as text; the engine expects VMangos codes (1 BoP, 2 BoE, 3 BoU, 4 quest item).
+BONDING={'':0,'Binds when picked up':1,'Binds when equipped':2,'Binds when used':3,'Quest item':4}
+def bonding(value):
+    if not isinstance(value,str): return value
+    if value.strip() in BONDING: return BONDING[value.strip()]
+    print(f'warning: unknown bonding {value!r} kept as is',file=sys.stderr);return value
+
 items={}
 for row in con.execute('SELECT entry,name,quality,sell_price,bonding,class,subclass FROM item_template WHERE patch<=10 ORDER BY patch'):
     i,name,qual,sell,bond,cl,sub=row
     items[i]={'n':name,'q':qual,'v':sell,'b':bond,'c':cl,'s':sub,'vs':'classic'}
 for row in json.loads(paths['items'].read_text(encoding='utf8')):
     i=row['id'];old=items.setdefault(i,{})
-    old.update(n=row['name'],q=row['quality'],v=row.get('sell_price_copper'),b=row.get('bonding',old.get('b',0)),
+    old.update(n=row['name'],q=row['quality'],v=row.get('sell_price_copper'),b=bonding(row.get('bonding',old.get('b',0))),
         vs='classic' if row.get('estimated') else 'client',known=not bool(row.get('estimated') or row.get('hidden')))
 
 observed=collections.defaultdict(list)
