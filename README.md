@@ -9,6 +9,7 @@ Ce dépôt publie le code qui produit le catalogue et le catalogue lui-même, co
 | Fichier | Rôle |
 |---|---|
 | `scripts/import-data.py` | Construit le catalogue à partir des sources ci-dessous. |
+| `scripts/wowhead_rates.py` | Récupère les échantillons de butin Wowhead Classic (mis en cache, une requête toutes les 2 s). |
 | `src/catalog.json` | Catalogue produit : monstres normaux, butin pondéré, dépeçage, monnaie, positions d'apparition, taille des zones, réapparition, points de récolte. |
 | `LICENSE` | GNU GPL version 2. |
 
@@ -17,6 +18,7 @@ Ce dépôt publie le code qui produit le catalogue et le catalogue lui-même, co
 | Source | Données utilisées | Licence |
 |---|---|---|
 | [VMangos](https://github.com/vmangos/core) | Tables de butin, dépeçage et récolte, monnaie, positions et temps de réapparition, pools de points de récolte (Classic 1.12) | GPL-2.0 |
+| [Wowhead Classic](https://www.wowhead.com/classic) | Taux de drop observés (butins comptés / cadavres pillés), utilisés à la place de VMangos dès 200 cadavres et 10 drops ; relevés le 1er décembre 2026 | Données © Wowhead |
 | [QuestieDB](https://github.com/Questie/QuestieDB) (Forever) | Monstres, niveaux, positions d'apparition, points de récolte, noms français | Provenance mixte, contributions sous GPL |
 | [Everloot](https://everloot.app) | Observations de butin sur Forever (archive du 14 novembre 2026) | CC BY-SA 4.0 |
 | [wow-forever-kb](https://github.com/gBlaku/wow-forever-kb) | Objets et prix de vente au marchand, extraits du client | Données du jeu © Blizzard Entertainment |
